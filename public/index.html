@@ -136,6 +136,30 @@
   </div>
 </div>
 
+<script>
+// ---------------------------------------------------------------- name gate
+// Plain script, runs even if the 3D module below fails to load, so the
+// golden button always works.
+var myName = '';
+function enterWorld() {
+  var nameInput = document.getElementById('nameInput');
+  var name = nameInput.value.trim();
+  if (!name) { nameInput.focus(); return; }
+  myName = name.slice(0, 40);
+  try { localStorage.setItem('buildWorldName', myName); } catch (e) {}
+  document.getElementById('who').textContent = 'Building as ' + myName;
+  document.getElementById('nameGate').style.display = 'none';
+  var statusEl = document.getElementById('status');
+  if (statusEl) statusEl.textContent = 'Welcome, ' + myName + '. The hall in the middle is the seed — build out from it.';
+  if (typeof pollPieces === 'function') pollPieces();
+}
+document.getElementById('enterBtn').addEventListener('click', enterWorld);
+document.getElementById('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') enterWorld(); });
+try {
+  var savedName = localStorage.getItem('buildWorldName');
+  if (savedName) document.getElementById('nameInput').value = savedName;
+} catch (e) {}
+</script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -288,7 +312,6 @@ function buildPieceMesh(type) {
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), MAT.glow);
     orb.position.y = 2.85; g.add(orb);
     box(0.7, 0.12, 0.7, MAT.gold, 0, 0.06, 0, g);
-  }
   } else if (type === 'screen') {
     box(3.4, 2.1, 0.18, MAT.stoneDark, 0, 0, 0, g);
     box(3.55, 0.1, 0.24, MAT.gold, 0, 1.08, 0, g);
@@ -336,7 +359,6 @@ function syncPieces(records) {
 // ---------------------------------------------------------------- player
 const player = { pos: new THREE.Vector3(0, 1.7, 16), yaw: Math.PI, pitch: 0 };
 const keys = {};
-let myName = '';
 
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
@@ -644,24 +666,8 @@ document.getElementById('boardSend').addEventListener('click', async () => {
 });
 setInterval(() => { if (boardPanel.style.display !== 'none') loadBoard(); }, 5000);
 
-// ---------------------------------------------------------------- name gate
-const gate = document.getElementById('nameGate');
-const nameInput = document.getElementById('nameInput');
-function enterWorld() {
-  const name = nameInput.value.trim();
-  if (!name) { nameInput.focus(); return; }
-  myName = name.slice(0, 40);
-  localStorage.setItem('buildWorldName', myName);
-  document.getElementById('who').textContent = `Building as ${myName}`;
-  gate.style.display = 'none';
-  setStatus(`Welcome, ${myName}. The hall in the middle is the seed — build out from it.`);
-  pollPieces();
-}
-document.getElementById('enterBtn').addEventListener('click', enterWorld);
-nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') enterWorld(); });
-const saved = localStorage.getItem('buildWorldName');
-if (saved) nameInput.value = saved;
-nameInput.focus();
+// Name gate is handled by the plain script above the importmap, so the
+// golden button works even if this module fails to load.
 
 // ---------------------------------------------------------------- loop
 setInterval(pollPieces, 2500);
